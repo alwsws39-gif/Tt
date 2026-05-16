@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedPath AI - نظام التشخيص الطبي الذكي</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#0d9488;--primary-dark:#0f766e;--primary-light:#14b8a6;--bg:#f0fdfa;--card:#ffffff;--text:#1e293b;--text-light:#64748b;--danger:#ef4444;--danger-bg:#fef2f2;--warning:#f59e0b;--warning-bg:#fffbeb;--success:#10b981;--success-bg:#ecfdf5;--shadow:0 4px 24px rgba(13,148,136,0.10);--radius:16px}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.container{max-width:520px;margin:0 auto;padding:20px 16px;min-height:100vh;display:flex;flex-direction:column}
+header{text-align:center;padding:24px 0 16px}
+.logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:8px}
+.logo-icon{width:48px;height:48px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;box-shadow:0 4px 16px rgba(13,148,136,0.25)}
+.logo h1{font-size:1.6rem;color:var(--primary-dark);font-weight:700}
+.logo h1 span{color:var(--primary-light)}
+.subtitle{color:var(--text-light);font-size:0.92rem;margin-top:4px}
+.progress-bar{height:6px;background:#e2e8f0;border-radius:8px;margin:20px 0;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-light));border-radius:8px;transition:width 0.5s ease;width:0%}
+.step-info{text-align:center;font-size:0.85rem;color:var(--text-light);margin-bottom:20px}
+.card{background:var(--card);border-radius:var(--radius);padding:28px 24px;box-shadow:var(--shadow);flex:1;display:flex;flex-direction:column;transition:opacity 0.3s,transform 0.3s}
+.card.fade-out{opacity:0;transform:translateY(12px)}
+.question{font-size:1.15rem;font-weight:600;line-height:1.7;margin-bottom:24px;color:var(--text)}
+.options{display:flex;flex-direction:column;gap:12px;flex:1}
+.option-btn{background:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:16px 20px;font-size:1rem;cursor:pointer;text-align:right;transition:all 0.25s;color:var(--text);font-family:inherit;line-height:1.6;position:relative}
+.option-btn:hover{border-color:var(--primary);background:var(--bg);transform:translateX(-4px)}
+.option-btn:active{transform:scale(0.98)}
+.option-btn.selected{border-color:var(--primary);background:linear-gradient(135deg,rgba(13,148,136,0.08),rgba(20,184,166,0.04));color:var(--primary-dark);font-weight:600}
+.option-btn .opt-letter{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#e2e8f0;color:var(--text-light);font-size:0.85rem;font-weight:700;margin-left:12px;transition:all 0.25s}
+.option-btn.selected .opt-letter{background:var(--primary);color:#fff}
+.option-btn:hover .opt-letter{background:var(--primary-light);color:#fff}
+.welcome-card{text-align:center;padding:40px 24px}
+.welcome-icon{font-size:64px;margin-bottom:20px}
+.welcome-card h2{font-size:1.4rem;color:var(--primary-dark);margin-bottom:12px}
+.welcome-card p{color:var(--text-light);line-height:1.8;margin-bottom:24px;font-size:0.95rem}
+.start-btn{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;border:none;padding:16px 48px;border-radius:12px;font-size:1.1rem;font-weight:600;cursor:pointer;transition:all 0.3s;font-family:inherit;box-shadow:0 4px 16px rgba(13,148,136,0.3)}
+.start-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(13,148,136,0.35)}
+.pathway-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:20px 0}
+.pathway-btn{background:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:18px 20px;font-size:1rem;cursor:pointer;text-align:right;transition:all 0.25s;color:var(--text);font-family:inherit;display:flex;align-items:center;gap:14px}
+.pathway-btn:hover{border-color:var(--primary);background:var(--bg);transform:translateX(-4px)}
+.pathway-btn .p-icon{font-size:1.6rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;flex-shrink:0}
+.pathway-btn:nth-child(1) .p-icon{background:#fef2f2}
+.pathway-btn:nth-child(2) .p-icon{background:#fffbeb}
+.pathway-btn:nth-child(3) .p-icon{background:#eff6ff}
+.pathway-btn:nth-child(4) .p-icon{background:#ecfdf5}
+.pathway-btn .p-text{flex:1}
+.pathway-btn .p-title{font-weight:600;font-size:1rem}
+.pathway-btn .p-desc{color:var(--text-light);font-size:0.82rem;margin-top:2px}
+.diagnosis-card{padding:32px 24px}
+.diagnosis-card h2{font-size:1.3rem;margin-bottom:20px;text-align:center}
+.diag-result{border-radius:12px;padding:20px;margin-bottom:16px}
+.diag-result.emergency{background:var(--danger-bg);border:1.5px solid #fecaca}
+.diag-result.urgent{background:var(--warning-bg);border:1.5px solid #fde68a}
+.diag-result.normal{background:var(--success-bg);border:1.5px solid #a7f3d0}
+.diag-label{font-size:0.85rem;font-weight:600;margin-bottom:6px}
+.diag-emergency .diag-label{color:var(--danger)}
+.diag-result.urgent .diag-label{color:var(--warning)}
+.diag-result.normal .diag-label{color:var(--success)}
+.diag-value{font-size:1.1rem;font-weight:700;color:var(--text)}
+.confidence-bar{height:10px;background:#e2e8f0;border-radius:8px;margin:8px 0 20px;overflow:hidden}
+.confidence-fill{height:100%;border-radius:8px;transition:width 1s ease}
+.confidence-fill.high{background:linear-gradient(90deg,var(--success),var(--primary-light))}
+.confidence-fill.medium{background:linear-gradient(90deg,var(--warning),#fbbf24)}
+.confidence-fill.low{background:linear-gradient(90deg,var(--danger),#f87171)}
+.diag-details{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.diag-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f8fafc;border-radius:10px}
+.diag-row .label{color:var(--text-light);font-size:0.9rem}
+.diag-row .value{font-weight:600;font-size:0.95rem}
+.advice-box{background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:18px;margin-top:16px}
+.advice-box h3{color:var(--primary-dark);font-size:1rem;margin-bottom:8px}
+.advice-box p{color:var(--text);line-height:1.8;font-size:0.92rem}
+.disclaimer-box{background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:18px;margin-top:16px}
+.disclaimer-box h3{color:var(--warning);font-size:0.95rem;margin-bottom:8px}
+.disclaimer-box p{color:var(--text-light);line-height:1.7;font-size:0.85rem}
+.restart-btn{background:#e2e8f0;color:var(--text);border:none;padding:14px 36px;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;transition:all 0.25s;font-family:inherit;margin-top:20px;display:block;width:100%}
+.restart-btn:hover{background:#cbd5e1}
+.emergency-banner{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;animation:pulse-emergency 2s infinite}
+.emergency-banner h3{font-size:1.1rem;margin-bottom:6px}
+.emergency-banner p{font-size:0.9rem;opacity:0.9}
+@keyframes pulse-emergency{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.4)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}
+footer{text-align:center;padding:16px 0;color:var(--text-light);font-size:0.78rem;line-height:1.7}
+@media(min-width:768px){.container{max-width:560px;padding:32px 24px}.pathway-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:380px){.card{padding:20px 16px}.question{font-size:1.05rem}.option-btn{padding:14px 16px;font-size:0.95rem}}
+</style>
+</head>
+<body>
+<div class="container" id="app">
+<header>
+<div class="logo">
+<div class="logo-icon">🩺</div>
+<h1>MedPath <span>AI</span></h1>
+</div>
+<p class="subtitle">نظام التشخيص الطبي المبدئي الذكي</p>
+</header>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div class="step-info" id="stepInfo"></div>
+<main id="mainContent"></main>
+<footer>⚠️ هذا النظام لأغراض التثقيف الصحي فقط ولا يُغني عن استشارة الطبيب<br>© 2025 MedPath AI</footer>
+</div>
+<script>
+const TREE={
+headache:{
+id:"headache",
+icon:"🤕",
+title:"صداع",
+desc:"آلام في الرأس أو فروة الرأس",
+steps:[
+{question:"أين يتركز الصداع بشكل أساسي؟",options:["جانب واحد من الرأس (نصف الرأس)","الجبهة والحواجب","مؤخرة الرأس والرقبة","أول الرأس كاملاً"],next:[1,2,3,4]},
+{question:"كيف تصف شدة الصداع؟",options:["خفيف إلى متوسط أتحمله","متوسط يؤثر على نشاطي","شديد جداً مع ألم نابض","مفاجئ وشديد جداً (أسوأ صداع في حياتي)"],next:[5,5,6,99],emergency:[null,null,null,true]},
+{question:"هل يصاحب الصداع أعراض بصرية أو عصبية؟",options:["نعم، أرى هالات أو ومضات ضوئية قبل الصداع","نعم، ضعف في النظر أو ازدواجية","نعم، تنميل أو ضعف في طرف","لا، لا توجد أعراض أخرى"],next:[7,8,8,9]},
+{question:"هل تشعر بألم أو تيبس في الرقبة مع الصداع؟",options:["نعم، مع ارتفاع في الحرارة","نعم، تيبس في الرقبة فقط","لا، لكن الصداع أسوأ في الصباح عند الاستيقاظ","لا، والصداع مرتبط بالتوتر والضغط النفسي"],next:[10,10,11,12]},
+{question:"هل يصاحب الصداع أعراض في الجيوب الأنفية؟",options:["نعم، انسداد أنف وإفرازات","نعم، ألم يزداد عند الانحناء","لا، لكن ألم حول العينين","لا توجد أعراض جيوب أنفية"],next:[13,13,14,15]},
+{question:"كم مرة يصيبك هذا الصداع؟",options:["يومياً أو شبه يومي","عدة مرات في الأسبوع","مرة أو مرتين في الشهر","نادراً (أول مرة)"],next:[16,16,17,17]},
+{question:"هل يصاحب الصداع غثيان أو قيء؟",options:["نعم، غثيان وقيء","نعم، غثيان فقط","لا، لكن حساسية للضوء والصوت","لا توجد هذه الأعراض"],next:[17,17,17,18]},
+{question:"هل تعاني من أعراض إضافية؟",options:["نعم، دوخة أو عدم اتزان","نعم، تغير في السمع أو طنين","نعم، احمرار أو دموع في العين","لا أعراض إضافية"],next:[19,20,21,17]},
+{question:"هل الأعراض العصبية تزداد مع الوقت؟",options:["نعم، تزداد تدريجياً","لا، ثابتة منذ فترة","تأتي وتذهب","ظهرت فجأة"],next:[19,18,17,99]},
+{question:"هل يصاحب الصداع ارتفاع في الحرارة؟",options:["نعم، حرارة عالية (38.5° فأكثر)","نعم، حرارة خفيفة","لا ارتفاع في الحرارة"],next:[22,22,10]},
+{question:"هل لديك تيبس في الرقبة يمنعك من ثني ذقنك لصدرك؟",options:["نعم، لا أستطيع ثني رقبتي","صعوبة لكن أستطيع","لا يوجد تيبس شديد"],next:[99,10,12]},
+{question:"هل الصداع يزداد في الصباح أو يوقظك من النوم؟",options:["نعم، يوقظني من النوم","نعم، يزداد في الصباح","لا، ليس مرتبطاً بالوقت"],next:[19,19,12]},
+{question:"هل الصداع مرتبط بفترات التوتر والضغط النفسي؟",options:["نعم، يأتي دائماً مع التوتر","أحياناً مع التوتر","لا علاقة له بالتوتر"],next:[23,23,16]},
+{question:"هل لديك حساسية موسمية أو تاريخ من التهاب الجيوب؟",options:["نعم، كلاهما","نعم، حساسية موسمية","لا، لكن الأنف مسدود دائماً"],next:[13,13,24]},
+{question:"هل الألم خلف العينين ويزداد مع حركة العين؟",options:["نعم، بشكل واضح","أحياناً","لا"],next:[25,14,15]},
+{question:"هل تتناول مسكنات بكثرة (أكثر من 10 أيام شهرياً)؟",options:["نعم","لا"],next:[26,16]},
+{question:"هل يسبق الصداع أورة (علامات تحذيرية)؟",options:["نعم، اضطرابات بصرية أو حسية","أحياناً","لا"],next:[17,17,27]},
+{question:"هل الصداع يمنعك من ممارسة نشاطاتك اليومية؟",options:["نعم، أضطر للراحة في غرفة مظلمة","أحياناً","لا، أستطيع العمل معه"],next:[17,18,18]},
+{question:"هل جربت علاجات سابقة للصداع؟",options:["نعم، مسكنات عادية","نعم، أدوية مخصصة للصداع النصفي","لا"],next:[28,28,17]},
+{question:"هل لاحظت تغيراً في نمط الصداع مؤخراً؟",options:["نعم، أصبح أسوأ أو مختلفاً","لا، نفس النمط"],next:[99,18]},
+{question:"هل لديك طنين في الأذن أو فقدان سمع؟",options:["نعم، كلاهما","نعم، طنين فقط","لا"],next:[29,29,18]},
+{question:"هل يصاحب الصداع احمرار في العين؟",options:["نعم، مع ألم شديد جداً في العين","نعم، احمرار خفيف","لا"],next:[30,25,15]},
+{question:"هل لديك أعراض عدوى أخرى (سعال، التهاب حلق)؟",options:["نعم","لا"],next:[22,10]},
+{question:"هل يخف الصداع بالاسترخاء والراحة؟",options:["نعم، بشكل ملحوظ","أحياناً","نادراً"],next:[23,23,16]},
+{question:"هل جربت بخاخات الأنف أو علاجات الجيوب؟",options:["نعم، ساعدت قليلاً","نعم، لم تساعد","لا"],next:[13,24,13]},
+{question:"هل لديك ضعف في النظر أو حولة؟",options:["نعم","لا، لكن ألم شديد خلف العين"],next:[8,25]},
+{question:"هل الصداع تحسن بعد تقليل المسكنات؟",options:["نعم، قليلاً","لا، لم يتغير","لم أحاول"],next:[26,16,16]},
+{question:"هل الصداع مصحوب بأعراض هضمية؟",options:["نعم، غثيان وقيء","نعم، غثيان فقط","لا"],next:[17,17,28]},
+{question:"هل شُخّصت سابقاً بالصداع النصفي؟",options:["نعم","لا"],next:[17,17]},
+{question:"هل الأعراض السمعية تتفاوت مع وضعية الرأس؟",options:["نعم","لا"],next:[29,20]},
+{question:"هل نوبات الألم تأتي على شكل نوبات متكررة قصيرة؟",options:["نعم، نوبات حادة متكررة","لا، ألم مستمر"],next:[30,21]}
+],
+diagnoses:{
+99:{diagnosis:"حالة طوارئ عصبية",confidence:90,specialty:"طوارئ / طب الأعصاب",urgency:"طارئ",advice:"يجب التوجه لأقرب قسم طوارئ فوراً. الصداع المفاجئ الشديد قد يشير إلى نزيف دماغي أو مشكلة عصبية خطيرة تتطلب تدخلاً فورياً. لا تقُد السيارة بنفسك، اطلب المساعدة."},
+17:{diagnosis:"صداع نصفي (شقيقة)",confidence:85,specialty:"طب الأعصاب",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أعصاب لتقييم الحالة ووصف علاج مخصص للصداع النصفي. تجنب المحفزات كالضوء الساطع والأطعمة المحددة. قد يحتاج الأمر أدوية وقائية."},
+18:{diagnosis:"صداع توتري",confidence:80,specialty:"طب الأعصاب / الطب العام",urgency:"غير عاجل",advice:"يُنصح بإدارة التوتر والضغط النفسي من خلال تقنيات الاسترخاء والتمارين. مسكنات الألم الخفيفة قد تساعد. راجع طبيباً إذا استمر الصداع أكثر من 15 يوماً شهرياً."},
+23:{diagnosis:"صداع توتري مرتبط بالضغط النفسي",confidence:82,specialty:"طب الأعصاب / الطب النفسي",urgency:"غير عاجل",advice:"ركز على إدارة مصادر الضغط النفسي. تقنيات الاسترخاء والتنفس العميق والنشاط البدني المنتظم تساعد كثيراً. راجع طبيباً إذا احتجت دعماً إضافياً."},
+13:{diagnosis:"صداع ناتج عن التهاب الجيوب الأنفية",confidence:78,specialty:"أنف أذن حنجرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أنف أذن حنجرة. البخاخات الأنفية والكمادات الدافئة قد تخفف الأعراض. إذا استمر أكثر من 12 أسبوعاً قد يكون مزمناً ويحتاج علاجاً مختلفاً."},
+24:{diagnosis:"تهيج جيوب أنفية مزمن",confidence:72,specialty:"أنف أذن حنجرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة أخصائي أنف أذن حنجرة لتقييم الحالة المزمنة. قد يحتاج الأمر أشعة للجيوب أو علاجاً متخصصاً."},
+14:{diagnosis:"صداع حول العينين (إجهاد بصري محتمل)",confidence:70,specialty:"طب العيون / طب الأعصاب",urgency:"غير عاجل",advice:"يُنصح بفحص العيون لاستبعاد مشاكل البصر. خذ فترات راحة عند استخدام الشاشات (قاعدة 20-20-20). راجع طبيباً إذا استمر الألم."},
+25:{diagnosis:"صداع خلف العينين (يحتاج تقييم)",confidence:68,specialty:"طب العيون / طب الأعصاب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب عيون وطب أعصاب لتقييم السبب. قد يكون مرتبطاً بضغط العين أو مشكلة عصبية. لا تتجاهل هذه الأعراض."},
+21:{diagnosis:"صداع عنقودي (Cluster Headache)",confidence:75,specialty:"طب الأعصاب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب أعصاب بأسرع وقت. الصداع العنقودي شديد جداً ويحتاج علاجاً متخصصاً. الأكسجين عالي التركيز قد يخفف النوبة."},
+26:{diagnosis:"صداع ناتج عن الإفراط في المسكنات",confidence:76,specialty:"طب الأعصاب / الطب العام",urgency:"غير عاجل",advice:"يُنصح بتقليل المسكنات تدريجياً تحت إشراف طبيب. الإفراط في المسكنات يسبب صداع ارتدادي. راجع طبيباً لوضع خطة علاج بديلة."},
+16:{diagnosis:"صداع مزمن يحتاج تقييم شامل",confidence:65,specialty:"طب الأعصاب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب أعصاب لتقييم شامل. الصداع المتكرر يحتاج تشخيصاً دقيقاً وخطة علاجية مخصصة قد تشمل أدوية وقائية."},
+19:{diagnosis:"صداع يحتاج تقييماً عصبياً متقدماً",confidence:70,specialty:"طب الأعصاب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب أعصاب بشكل عاجل لإجراء فحوصات متقدمة. التغير في نمط الصداع أو الأعراض العصبية المصاحبة تستدعي تقييماً دقيقاً."},
+22:{diagnosis:"صداع مرتبط بعدوى فيروسية",confidence:75,specialty:"طب الأسرة / الطب العام",urgency:"غير عاجل",advice:"يُنصح بالراحة وشرب السوائل وتناول مسكنات خفيفة. إذا ارتفعت الحرارة كثيراً أو استمرت أكثر من 3 أيام راجع طبيباً."},
+20:{diagnosis:"صداع مرتبط بمشكلة أذن",confidence:72,specialty:"أنف أذن حنجرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أنف أذن حنجرة. الطنين وفقدان السمع مع الصداع قد يشيران لمشكلة في الأذن الداخلية."},
+29:{diagnosis:"صداع مرتبط بمشكلة دهليزية",confidence:68,specialty:"أنف أذن حنجرة / طب الأعصاب",urgency:"غير عاجل",advice:"يُنصح بمراجعة أخصائي أنف أذن حنجرة أو طبيب أعصاب. الدوخة والطنين مع الصداع قد تشير لمشكلة في الأذن الداخلية."},
+30:{diagnosis:"صداع عنقودي (يحتاج تقييم عاجل)",confidence:75,specialty:"طب الأعصاب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب أعصاب بأسرع وقت. نوبات الألم الشديد المتكررة حول العين قد تكون صداعاً عنقودياً ويحتاج علاجاً متخصصاً."},
+10:{diagnosis:"صداع قد يكون مرتبطاً بالتهاب سحايا",confidence:70,specialty:"طوارئ / طب الأعصاب",urgency:"طارئ",advice:"يجب التوجه لأقرب قسم طوارئ فوراً. تيبس الرقبة مع الصداع والحرارة قد يشير إلى التهاب السحايا وهي حالة خطيرة. لا تنتظر."},
+11:{diagnosis:"صداع يزداد صباحاً (يحتاج تقييم)",confidence:65,specialty:"طب الأعصاب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب أعصاب بشكل عاجل. الصداع الذي يزداد في الصباح أو يوقظك من النوم يحتاج تقييماً لاستبعاد أسباب خطيرة."},
+27:{diagnosis:"صداع نصفي بدون أورة",confidence:78,specialty:"طب الأعصاب",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أعصاب لتأكيد التشخيص ووضع خطة علاج. تجنب المحفزات المعروفة وحافظ على نمط نوم منتظم."},
+28:{diagnosis:"صداع يحتاج متابعة طبية",confidence:62,specialty:"طب الأعصاب / الطب العام",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب لمتابعة الحالة وتعديل العلاج. إذا لم تتحسن الحالة بالعلاج الحالي قد يحتاج الأمر تغيير الخطة العلاجية."},
+15:{diagnosis:"صداع غير محدد السبب",confidence:55,specialty:"طب الأعصاب / الطب العام",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أعصاب أو طبيب أسرة لتقييم الحالة. الاحتفاظ بدفتر الصداع (توقيت، شدة، محفزات) يساعد في التشخيص."},
+12:{diagnosis:"صداع توتري مرتبط بإجهاد الرقبة",confidence:76,specialty:"طب الأعصاب / علاج طبيعي",urgency:"غير عاجل",advice:"يُنصح بالعلاج الطبيعي للرقبة وتمارين تقوية العضلات. تحسين وضعية الجلوس والنوم يساعد كثيراً. مسكنات خفيفة عند الحاجة."},
+8:{diagnosis:"صداع يحتاج تقييماً عصبياً عاجلاً",confidence:72,specialty:"طب الأعصاب / طب العيون",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب أعصاب وطبيب عيون بشكل عاجل. الأعراض البصرية والعصبية المصاحبة تستدعي تقييماً سريعاً لاستبعاد أسباب خطيرة."}
+}
+},
+abdominal:{
+id:"abdominal",
+icon:"🤢",
+title:"ألم البطن",
+desc:"آلام أو تقلصات في منطقة البطن",
+steps:[
+{question:"أين يتركز الألم بشكل أساسي؟",options:["أعلى البطن الأيمن","أعلى البطن الأيسر","أسفل البطن الأيمن","أسفل البطن الأيسر أو المنتصف"],next:[1,2,3,4]},
+{question:"هل يرتبط الألم بالطعام؟",options:["نعم، يزداد بعد الأكل خاصة الدهون","نعم، يخف بعد الأكل","نعم، يزداد مع الجوع","لا علاقة له بالطعام"],next:[5,6,7,8]},
+{question:"هل يصاحب الألم حرقة في المعدة أو ارتجاع؟",options:["نعم، حرقة وارتجاع حمضي","نعم، حرقة فقط","لا، لكن غثيان وقيء","لا أعراض هضمية أخرى"],next:[9,9,10,8]},
+{question:"هل الألم بدأ فجأة أم تدريجياً؟",options:["فجأة وبدون سابق إنذار","تدريجياً وتفاقم مع الوقت","منذ فترة طويلة ويأتي ويذهب"],next:[11,12,13]},
+{question:"هل الأمر مرتبط بالدورة الشهرية أو التبول؟",options:["نعم، مرتبط بالدورة الشهرية","نعم، ألم عند التبول","لا، كلاهما"],next:[14,15,16]},
+{question:"هل لاحظت اصفراراً في العينين أو الجلد؟",options:["نعم","لا"],next:[17,18]},
+{question:"هل تشعر بألم ينتشر إلى الظهر؟",options:["نعم، ألم نابض في الظهر","نعم، ألم حارق في الصدر والظهر","لا"],next:[19,20,6]},
+{question:"هل يخف الألم بعد تناول مضادات الحموضة؟",options:["نعم، بشكل مؤقت","قليلاً","لا"],next:[9,9,7]},
+{question:"هل لديك تاريخ من قرحة المعدة؟",options:["نعم","لا، لكن أستخدم مسكنات بكثرة","لا"],next:[21,21,9]},
+{question:"هل القيء يحتوي على دم أو مادة تشبه القهوة؟",options:["نعم","لا، لكن قيء شديد","لا"],next:[99,22,12]},
+{question:"هل يصاحب الألم إمساك أو إسهال؟",options:["نعم، إسهال شديد","نعم، إمساك شديد","نعم، إسهال وإمساك متبادل","لا"],next:[23,24,25,8]},
+{question:"هل الألم شديد جداً ويمنعك من الحركة؟",options:["نعم، لا أستطيع التحرك من الألم","نعم، لكن أتحمل بصعوبة","متوسط الشدة"],next:[99,11,12]},
+{question:"هل يصاحب الألم فقدان شهية أو فقدان وزن؟",options:["نعم، كلاهما","نعم، فقدان شهية فقط","لا"],next:[26,26,13]},
+{question:"هل يصاحب الألم نزيف مهبلي غير طبيعي؟",options:["نعم","لا"],next:[27,14]},
+{question:"هل لديك أعراض بولية أخرى (تكرار، حرقان)؟",options:["نعم، عدة أعراض","نعم، حرقان فقط","لا"],next:[15,15,16]},
+{question:"هل لديك حمى أو ارتفاع في الحرارة؟",options:["نعم، حرارة عالية","نعم، خفيفة","لا"],next:[28,12,13]},
+{question:"هل الألم يزداد مع الضغط على البطن؟",options:["نعم، بشكل شديد","نعم، بشكل خفيف","لا"],next:[11,12,13]},
+{question:"هل لون البول غامق أو البراز فاتح؟",options:["نعم، كلاهما","نعم، بول غامق فقط","لا"],next:[17,17,18]},
+{question:"هل الألم يأتي على شكل نوبات (مغص)؟",options:["نعم، نوبات حادة تأتي وتذهب","ألم مستمر","يتفاوت"],next:[29,18,18]},
+{question:"هل لديك تاريخ من حصوات الكلى؟",options:["نعم","لا"],next:[29,19]},
+{question:"هل الألم يزداد بعد الأكل الحار أو الكافيين؟",options:["نعم","لا فرق"],next:[20,7]},
+{question:"هل برازك أسود أو يحتوي على دم؟",options:["نعم","لا"],next:[99,9]},
+{question:"هل القيء مستمر ولا تستطيع الإبقاء على السوائل؟",options:["نعم","لا"],next:[99,12]},
+{question:"هل الإسهال يحتوي على مخاط أو دم؟",options:["نعم، دم","نعم، مخاط","لا، إسهال مائي"],next:[30,30,31]},
+{question:"هل حصلت تغير مفاجئ في عادات الأمعاء؟",options:["نعم","لا"],next:[25,13]},
+{question:"هل الأعراض الهضمية مرتبطة بالتوتر؟",options:["نعم","لا"],next:[32,25]},
+{question:"هل فقدان الوزن كان غير مقصود؟",options:["نعم","لا"],next:[26,13]},
+{question:"هل يصاحب الألم إفرازات غير طبيعية أو حمى؟",options:["نعم","لا"],next:[27,14]},
+{question:"هل الحرارة مرتفعة مع ألم شديد عند الضغط؟",options:["نعم","لا"],next:[99,12]}
+],
+diagnoses:{
+99:{diagnosis:"حالة طوارئ بطنية",confidence:88,specialty:"طوارئ / جراحة عامة",urgency:"طارئ",advice:"يجب التوجه لأقرب قسم طوارئ فوراً. الألم البطني الحاد مع علامات التحذير قد يشير لتهز عضو أو نزيف داخلي. لا تأكل أو تشرب شيئاً حتى ترى الطبيب."},
+17:{diagnosis:"مشكلة في المرارة (التهاب أو حصوات)",confidence:80,specialty:"جراحة عامة / جهاز هضمي",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب جراحة أو جهاز هضمي بشكل عاجل. الألم أعلى البطن الأيمن مع اصفرار قد يشير لمشكلة في المرارة. فحوصات الدم والسونار ضرورية."},
+18:{diagnosis:"مشكلة كبدية أو مرارية محتملة",confidence:72,specialty:"جهاز هضمي",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي. الألم في أعلى البطن الأيمن يحتاج تقييماً يشمل فحوصات دم وسونار بطن."},
+19:{diagnosis:"مغص كلوي (حصوات الكلى)",confidence:78,specialty:"مسالك بولية",urgency:"عاجل",advice:"يُنصح بالتوجه للطوارئ إذا كان الألم لا يُطاق. اشرب كميات كبيرة من الماء. مراجعة طبيب مسالك بولية لإجراء أشعة وتحديد حجم الحصاة وموقعها."},
+29:{diagnosis:"مغص كلوي محتمل",confidence:75,specialty:"مسالك بولية",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب مسالك بولية. النوبات الحادة من الألم المنتشر للظهر قد تكون حصوات كلوية. أشعة وتحاليل ضرورية."},
+9:{diagnosis:"ارتجاع مريئي أو قرحة معدية",confidence:78,specialty:"جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي. تجنب الأكل قبل النوم بـ3 ساعات والطعام الحار والدسم. قد يحتاج الأمر منظاراً للتأكيد."},
+20:{diagnosis:"التهاب بنكرياس محتمل",confidence:72,specialty:"جهاز هضمي / جراحة",urgency:"عاجل",advice:"يُنصح بالتوجه للطوارئ إذا كان الألم شديداً. الألم المنتشر للظهر مع أعراض هضمية قد يشير لالتهاب البنكرياس. يحتاج تقييماً عاجلاً."},
+6:{diagnosis:"عسر هضم أو التهاب معدة",confidence:72,specialty:"جهاز هضمي / طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أسرة أو جهاز هضمي. تناول وجبات أصغر وأكثر تكراراً. تجنب الأطعمة الدسمة والحارة. إذا استمر أكثر من أسبوعين راجع طبيباً."},
+21:{diagnosis:"قرحة معدية محتملة",confidence:76,specialty:"جهاز هضمي",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي بشكل عاجل. استخدام المسكنات بكثرة مع ألم أعلى البطن قد يشير لقرحة. قد يحتاج الأمر منظاراً وعلاجاً خاصاً."},
+22:{diagnosis:"قيء شديد يحتاج تقييماً",confidence:70,specialty:"طوارئ / جهاز هضمي",urgency:"عاجل",advice:"يُنصح بالتوجه للطوارئ إذا لم تستطع الإبقاء على السوائل. الجفاف خطر حقيقي. راجع طبيباً بأسرع وقت."},
+11:{diagnosis:"التهاب زائدة دودية محتمل",confidence:78,specialty:"طوارئ / جراحة عامة",urgency:"طارئ",advice:"يجب التوجه لأقرب قسم طوارئ فوراً. الألم الحاد أسفل البطن الأيمن قد يكون التهاب زائدة. لا تأكل أو تشرب ولا تأخذ مسكنات حتى ترى الطبيب."},
+12:{diagnosis:"ألم بطني يحتاج تقييماً",confidence:65,specialty:"طب الأسرة / جهاز هضمي",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب لتقييم الحالة. إذا زاد الألم أو ظهرت أعراض جديدة (حمى، قيء) توجه للطوارئ."},
+13:{diagnosis:"ألم بطني مزمن متكرر",confidence:60,specialty:"جهاز هضمي / طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي لتقييم شامل. الاحتفاظ بسجل للأعراض ومحفزاتها يساعد في التشخيص."},
+14:{diagnosis:"ألم بطني مرتبط بالدورة الشهرية",confidence:75,specialty:"أمراض نساء وتوليد",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيبة نساء وتوليد. إذا كان الألم شديداً جداً أو يختلف عن المعتاد قد يحتاج تقييماً إضافياً."},
+27:{diagnosis:"نزيف غير طبيعي يحتاج تقييماً عاجلاً",confidence:80,specialty:"أمراض نساء وتوليد / طوارئ",urgency:"طارئ",advice:"يُنصح بالتوجه للطوارئ فوراً. النزيف المهبلي غير الطبيعي مع ألم بطني يستدعي تقييماً فورياً لاستبعاد حالات خطيرة."},
+15:{diagnosis:"التهاب مسالك بولية",confidence:78,specialty:"مسالك بولية / طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب لتحليل البول. اشرب كميات كبيرة من الماء. إذا ظهرت حمى أو ألم في الخاصرة توجه للطوارئ."},
+28:{diagnosis:"التهاب زائدة دودية محتمل",confidence:80,specialty:"طوارئ / جراحة عامة",urgency:"طارئ",advice:"يجب التوجه لأقرب قسم طوارئ فوراً. الحرارة مع ألم أسفل البطن الأيمن قد تكون التهاب زائدة. لا تأخذ مسكنات أو مليّنات."},
+16:{diagnosis:"ألم بطني سفلي يحتاج تقييماً",confidence:62,specialty:"طب الأسرة / أمراض نساء",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أسرة أو طبيبة نساء. إذا كان الألم شديداً أو مصحوباً بحمى توجه للطوارئ."},
+30:{diagnosis:"التهاب أمعاء (يحتاج تحاليل)",confidence:74,specialty:"جهاز هضمي / طب الأسرة",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب لتحليل البراز. وجود دم أو مخاط يستدعي تقييماً سريعاً. حافظ على شرب السوائل."},
+31:{diagnosis:"إسهال فيروسي (معوية معدية)",confidence:72,specialty:"طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بالراحة وشرب محلول الإماهة الفموية. تجنب الألبان والأطعمة الدسمة مؤقتاً. إذا استمر أكثر من 3 أيام أو كان شديداً راجع طبيباً."},
+23:{diagnosis:"التهاب معدة وأمعاء",confidence:74,specialty:"طب الأسرة / جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بالراحة وشرب السوائل بكميات صغيرة متكررة. إذا كان الإسهال شديداً مع جفاف راجع الطوارئ. ابدأ بطعام خفيف عند التحسن."},
+25:{diagnosis:"متلازمة القولون العصبي محتملة",confidence:70,specialty:"جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي لتأكيد التشخيص. تنظيم مواعيد الوجبات وتقليل التوتر والتعرف على المحفزات الغذائية يساعد كثيراً."},
+32:{diagnosis:"أمعاء عصبية الوظيفة (مرتبط بالتوتر)",confidence:68,specialty:"جهاز هضمي / طب نفسي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي مع الاهتمام بإدارة التوتر. العلاج النفسي المعرفي السلوكي أثبت فعاليته مع هذه الحالات."},
+24:{diagnosis:"إمساك شديد يحتاج تقييماً",confidence:65,specialty:"طب الأسرة / جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بزيادة الألياف والسوائل والنشاط البدني. إذا صاحبه ألم شديد أو قيء أو عدم القدرة على إخراج الغازات توجه للطوارئ."},
+26:{diagnosis:"أعراض تستدعي تقييماً شاملاً",confidence:65,specialty:"جهاز هضمي",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي بشكل عاجل. فقدان الوزن والشهية غير المبرر يحتاج تقييماً شاملاً يشمل فحوصات دم وتصوير."},
+10:{diagnosis:"نزيف هضمي يحتاج تدخلاً فورياً",confidence:85,specialty:"طوارئ / جهاز هضمي",urgency:"طارئ",advice:"يجب التوجه لأقرب قسم طوارئ فوراً. القيء الدموي يشير لنزيف هضمي علوي وهو حالة طوارئ. لا تأكل أو تشرب أي شيء."},
+8:{diagnosis:"ألم بطني غير محدد",confidence:55,specialty:"طب الأسرة / جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أسرة. سجّل تفاصيل الألم (وقته، علاقته بالأكل، شدته) لتسهيل التشخيص."},
+7:{diagnosis:"قرحة عفجية محتملة",confidence:72,specialty:"جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي. الألم الذي يخف بعد الأكل قد يكون قرحة عفجية. منظار المعدة يساعد في التأكيد."}
+}
+},
+breathing:{
+id:"breathing",
+icon:"😤",
+title:"ضيق التنفس",
+desc:"صعوبة في التنفس أو لهاث",
+steps:[
+{question:"متى بدأ ضيق التنفس؟",options:["فجأة قبل دقائق","خلال الساعات القليلة الماضية","منذ أيام ويتفاقم تدريجياً","منذ فترة طويلة ومزمن"],next:[1,2,3,4]},
+{question:"هل يصاحب ضيق التنفس ألم في الصدر؟",options:["نعم، ألم ضاغط ينتشر للذراع الأيسر والفك","نعم، ألم حاد يزداد مع التنفس","نعم، حرقة أو ألم خفيف","لا يوجد ألم في الصدر"],next:[99,5,6,7]},
+{question:"هل يصاحب ضيق التنفس سعال؟",options:["نعم، سعال جاف","نعم، سعال مع بلغم","نعم، سعال مع دم","لا يوجد سعال"],next:[8,9,10,11]},
+{question:"هل ضيق التنفس يزداد مع المجهود البدني؟",options:["نعم، بشكل ملحوظ","نعم، لكن فقط مع المجهود الشديد","لا، حتى أثناء الراحة","يتفاوت"],next:[12,12,13,3]},
+{question:"هل لديك تاريخ من أمراض القلب؟",options:["نعم","لا، لكن لدي ضغط دم مرتفع","لا"],next:[14,14,1]},
+{question:"هل الألم يزداد مع الشهيق العميق؟",options:["نعم، بشكل واضح","قليلاً","لا"],next:[15,5,7]},
+{question:"هل يصاحب التنفس أزيز (صفير)؟",options:["نعم، أزيز واضح عند الزفير","نعم، عند الشهيق والزفير","لا يوجد أزيز"],next:[16,17,8]},
+{question:"هل لديك تاريخ من الربو أو الحساسية؟",options:["نعم، ربو","نعم، حساسية شديدة","لا"],next:[16,16,8]},
+{question:"هل لديك حمى أو أعراض عدوى؟",options:["نعم، حرارة مع سعال وإفرازات","نعم، حرارة فقط","لا"],next:[18,18,8]},
+{question:"هل البلغم أخضر أو أصفر أو كثير؟",options:["نعم، ملون وكثير","نعم، لكن قليل","لا، بلغم أبيض أو شفاف"],next:[18,9,8]},
+{question:"هل السعال مع الدم وفير أو متكرر؟",options:["نعم","قطرات فقط","مرة واحدة"],next:[99,19,9]},
+{question:"هل لديك تورم في الساقين أو الكاحلين؟",options:["نعم، واضح","نعم، خفيف","لا"],next:[14,14,12]},
+{question:"هل يخف ضيق التنفس عند الجلوس أو الانحناء للأمام؟",options:["نعم، بشكل ملحوظ","قليلاً","لا فرق"],next:[20,12,3]},
+{question:"هل يحدث ضيق التنفس أثناء النوم (ينبهك منه)؟",options:["نعم، أستيقظ مختنقاً","نعم، أحتاج وسائد إضافية","لا"],next:[14,14,4]},
+{question:"هل لديك أعراض أخرى (تعرق شديد، دوخة)؟",options:["نعم، تعرق بارد ودوخة","نعم، دوخة فقط","لا"],next:[99,14,5]},
+{question:"هل تعرضت مؤخراً لفترة ركود طويلة أو جراحة؟",options:["نعم","لا"],next:[21,5]},
+{question:"هل تستخدم أدوية الربو الحالية؟",options:["نعم، لكنها لا تساعد","نعم، وتساعد قليلاً","لا أستخدم"],next:[22,16,16]},
+{question:"هل الأزيز يزداد ليلاً أو في الصباح الباكر؟",options:["نعم، ليلاً","نعم، صباحاً","لا تفرقة"],next:[16,23,16]},
+{question:"هل تتنفس بسرعة شديدة أو تشعر بضيق شديد؟",options:["نعم، سرعة تنفس عالية مع ضيق شديد","نعم، ضيق متوسط","لا، ضيق خفيف"],next:[24,9,9]},
+{question:"هل لديك تاريخ من التدخين لفترة طويلة؟",options:["نعم، مدخن حالي أو سابق","لا","مدخن خفيف"],next:[25,9,9]},
+{question:"هل لديك تاريخ من انسداد رئوي مزمن؟",options:["نعم","لا، لكنني مدخن","لا"],next:[25,25,12]},
+{question:"هل لديك ألم أو تورم في الساق (جهة واحدة)؟",options:["نعم","لا"],next:[99,5]},
+{question:"نوبة ربو حادة تحتاج تدخلاً فورياً",options:["أحتاج الذهاب للطوارئ","أريد تجربة البخاخ مرة أخرى"],next:[99,16]},
+{question:"هل الأزيز يزداد مع التمارين أو الهواء البارد؟",options:["نعم","لا فرق"],next:[16,17]},
+{question:"هل لديك ألم في الصدر عند التنفس العميق؟",options:["نعم","لا"],next:[18,18]},
+{question:"هل ضيق التنفس يحد من نشاطك اليومي بشكل كبير؟",options:["نعم، بشكل كبير","بشكل متوسط","قليلاً"],next:[25,4,4]}
+],
+diagnoses:{
+99:{diagnosis:"حالة طوارئ قلبية أو رئوية",confidence:90,specialty:"طوارئ / قلب / رئة",urgency:"طارئ",advice:"اتصل بالإسعاف فوراً أو توجه لأقرب قسم طوارئ. ضيق التنفس مع ألم الصدر أو السعال الدموي قد يكون حالة مهددة للحياة. لا تقُد السيارة بنفسك."},
+14:{diagnosis:"قصور في القلب محتمل",confidence:75,specialty:"طب القلب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب قلب بشكل عاجل. ضيق التنفس مع تورم الساقين أو الاستيقاظ مختنقاً قد يشير لقصور قلبي. يحتاج تقييماً شاملاً."},
+5:{diagnosis:"انصباب جنبي أو التهاب غشاء الجنبة",confidence:70,specialty:"طب الرئة",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب رئة أو الطوارئ. الألم الذي يزداد مع التنفس يحتاج تقييماً يشمل أشعة صدر."},
+15:{diagnosis:"جلطة رئوية محتملة",confidence:78,specialty:"طوارئ / طب الرئة",urgency:"طارئ",advice:"يجب التوجه للطوارئ فوراً. ضيق التنفس المفاجئ بعد فترة ركود أو جراحة قد يكون جلطة رئوية. حالة خطيرة تحتاج تدخلاً فورياً."},
+16:{diagnosis:"نوبة ربو أو تشنج قصبي",confidence:80,specialty:"طب الرئة / طوارئ",urgency:"عاجل",advice:"استخدم بخاخ الإغاثة فوراً. إذا لم يتحسن خلال 10-15 دقيقة أو worsened توجه للطوارئ. راجع طبيب رئة لتعديل خطة العلاج."},
+17:{diagnosis:"تشنج قصبي أو حساسية صدرية",confidence:72,specialty:"طب الرئة / حساسية",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب رئة أو حساسية. الأزيز المستمر يحتاج تقييماً وربما علاجاً وقائياً. تجنب المحفزات المعروفة."},
+18:{diagnosis:"التهاب رئوي محتمل",confidence:76,specialty:"طب الرئة / طوارئ",urgency:"عاجل",advice:"يُنصح بمراجعة الطوارئ أو طبيب رئة بشكل عاجل. الحرارة مع سعال وضيق تنفس قد تكون التهاباً رئوياً يحتاج أشعة صدر ومضادات حيوية."},
+19:{diagnosis:"سعال دموي يحتاج تقييماً عاجلاً",confidence:78,specialty:"طب الرئة / طوارئ",urgency:"طارئ",advice:"يُنصح بالتوجه للطوارئ فوراً. السعال مع الدم ولو قليلاً يحتاج تقييماً سريعاً لتحديد المصدر والسبب."},
+9:{diagnosis:"التهاب شعب هوائية",confidence:72,specialty:"طب الرئة / طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بالراحة وشرب السوائل الدافئة. إذا استمر السعال أكثر من 3 أسابيع أو كان مصحوباً بحرارة عالية راجع طبيباً."},
+8:{diagnosis:"ضيق تنفس غير محدد السبب",confidence:58,specialty:"طب الرئة / طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب أسرة أو رئة لتقييم الحالة. قد يحتاج الأمر فحوصات تنفسية وأشعة صدر."},
+20:{diagnosis:"ضيق تنفس وضعي (قد يكون قلبي المنشأ)",confidence:68,specialty:"طب القلب / طب الرئة",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب قلب بشكل عاجل. تحسن التنفس عند الجلوس قد يشير لسبب قلبي. يحتاج تقييماً شاملاً."},
+12:{diagnosis:"ضيق تنفس مجهودي (يحتاج تقييم)",confidence:62,specialty:"طب القلب / طب الرئة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب لإجراء فحوصات تنفسية وقلبية. ضيق التنفس مع المجهود يحتاج تقييماً لتحديد السبب."},
+13:{diagnosis:"ضيق تنفس أثناء الراحة (يحتاج تقييماً عاجلاً)",confidence:70,specialty:"طوارئ / طب القلب / طب الرئة",urgency:"عاجل",advice:"يُنصح بالتوجه للطوارئ أو مراجعة طبيب بشكل عاجل. ضيق التنفس أثناء الراحة غير طبيعي ويحتاج تقييماً فورياً."},
+25:{diagnosis:"انسداد رئوي مزمن (COPD) محتمل",confidence:72,specialty:"طب الرئة",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب رئة بشكل عاجل. التدخين السابق مع ضيق تنفس مزمن يحتاج تقييماً شاملاً يشمل فحوصات تنفسية."},
+21:{diagnosis:"جلطة وريدية عميقة / جلطة رئوية محتملة",confidence:80,specialty:"طوارئ / أوعية دموية",urgency:"طارئ",advice:"يجب التوجه للطوارئ فوراً. تورم الساق مع ضيق التنفس بعد ركود أو جراحة قد يكون جلطة وريدية عميقة انتقلت للرئة. حالة طوارئ."},
+6:{diagnosis:"ارتجاع مريئي يسبب ضيق تنفس",confidence:65,specialty:"جهاز هضمي / طب الرئة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي. الارتجاع الحمضي قد يسبب تشنجات قصبية. تجنب الأكل قبل النوم وارفع رأس السرير."},
+10:{diagnosis:"نزيف رئوي يحتاج تدخلاً فورياً",confidence:82,specialty:"طوارئ / طب الرئة",urgency:"طارئ",advice:"اتصل بالإسعاف فوراً. السعال مع الدم الغزير حالة طوارئ. حافظ على هدوئك واجلس منتصباً."},
+23:{diagnosis:"ربو صباحي (يحتاج تعديل العلاج)",confidence:70,specialty:"طب الرئة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب رئة لتعديل خطة العلاج. الأزيز الصباحي قد يعني أن العلاج الحالي غير كافٍ."},
+11:{diagnosis:"ضيق تنفس وظيفي أو نفسي المنشأ",confidence:60,specialty:"طب الأسرة / طب نفسي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب لاستبعاد الأسباب العضوية أولاً. إذا كانت الفحوصات سليمة قد يكون ضيق التنفس مرتبطاً بالقلق والتوتر."}
+}
+},
+chest_pain:{
+id:"chest_pain",
+icon:"💔",
+title:"ألم الصدر",
+desc:"ألم أو ضغط أو انزعاج في الصدر",
+steps:[
+{question:"كيف تصف ألم الصدر؟",options:["ضغط أو عصر شديد","طعن حاد ومحدد","حرقة أو حرقان","ألم مع التنفس العميق"],next:[1,2,3,4]},
+{question:"هل الألم ينتشر إلى الذراع الأيسر أو الفك أو الظهر؟",options:["نعم، الذراع الأيسر والفك","نعم، الظهر فقط","نعم، كلاهما","لا ينتشر"],next:[99,99,99,5]},
+{question:"هل يصاحب الألم تعرق بارد أو غثيان؟",options:["نعم، تعرق بارد وغثيان","نعم، تعرق فقط","نعم، غثيان فقط","لا"],next:[99,99,5,6]},
+{question:"هل الألم مرتبط بالأكل أو الاستلقاء؟",options:["نعم، يزداد بعد الأكل والاستلقاء","نعم، يزداد بعد الأكل فقط","نعم، يزداد بالاستلقاء فقط","لا علاقة له"],next:[7,7,8,2]},
+{question:"هل الألم يزداد مع التنفس العميق أو السعال؟",options:["نعم، بشكل واضح","قليلاً","لا"],next:[9,2,6]},
+{question:"هل لديك تاريخ من أمراض القلب أو السكري أو ضغط مرتفع؟",options:["نعم، مرض قلبي","نعم، سكري أو ضغط","نعم، أكثر من واحد","لا"],next:[10,10,10,6]},
+{question:"هل الألم يخف بمضادات الحموضة؟",options:["نعم","قليلاً","لا"],next:[7,3,6]},
+{question:"هل يصاحب الحرقة ارتجاع حمضي أو طعم مر في الفم؟",options:["نعم","أحياناً","لا"],next:[7,7,3]},
+{question:"هل لديك ضيق تنفس أو سعال؟",options:["نعم، ضيق تنفس","نعم، سعال جاف","نعم، كلاهما","لا"],next:[11,9,11,2]},
+{question:"هل الألم جاء مع مجهود بدني أو ضغط نفسي؟",options:["نعم، مع المجهود","نعم، مع التوتر","نعم، كلاهما","لا علاقة"],next:[12,5,12,5]},
+{question:"هل الألم يخف بالراحة؟",options:["نعم، خلال دقائق","نعم، لكن ببطء","لا يخف بالراحة"],next:[12,12,99]},
+{question:"هل لديك تورم في الساقين أو خفقان في القلب؟",options:["نعم، تورم الساقين","نعم، خفقان القلب","كلاهما","لا"],next:[13,14,13,12]},
+{question:"هل سبق أن شُخّصت بالذبحة الصدرية؟",options:["نعم","لا"],next:[10,10]},
+{question:"هل الألم يأتي على شكل نوبات قصيرة (ثوانٍ لدقائق)؟",options:["نعم","لا، ألم مستمر"],next:[2,99]},
+{question:"هل الخفقان مرتبط بالتوتر أو الكافيين؟",options:["نعم","لا"],next:[14,10]}
+],
+diagnoses:{
+99:{diagnosis:"حالة طوارئ قلبية محتملة",confidence:90,specialty:"طوارئ / طب القلب",urgency:"طارئ",advice:"اتصل بالإسعاف فوراً (الرقم المحلي للطوارئ). ألم الصدر الضاغط المنتشر للذراع والفك مع التعرق قد يكون نوبة قلبية. لا تقُد السيارة. اخفض أسبرين إذا لم يكن لديك حساسية."},
+5:{diagnosis:"ألم صدري يحتاج تقييماً قلبياً",confidence:68,specialty:"طب القلب / طوارئ",urgency:"عاجل",advice:"يُنصح بالتوجه للطوارئ أو مراجعة طبيب قلب بشكل عاجل. أي ألم صدري جديد يحتاج تقييماً لاستبعاد الأسباب القلبية."},
+7:{diagnosis:"ارتجاع مريئي يسبب ألم الصدر",confidence:75,specialty:"جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي. حرقة الصدر المرتبطة بالأكل قد تكون ارتجاعاً مريئياً. تجنب الأكل قبل النوم والأطعمة الحارة والدسمة."},
+3:{diagnosis:"حرقة معدة أو ارتجاع مريئي",confidence:72,specialty:"جهاز هضمي / طب الأسرة",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب إذا كانت الحرقة متكررة. مضادات الحموضة قد تساعد مؤقتاً. إذا استمرت أكثر من أسبوعين راجع طبيب جهاز هضمي."},
+9:{diagnosis:"التهاب غشاء الجنبة أو انصباب جنبي",confidence:70,specialty:"طب الرئة",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب رئة أو الطوارئ. الألم الذي يزداد مع التنفس يحتاج أشعة صدر وتقييماً سريعاً."},
+2:{diagnosis:"ألم صدري عضلي هيكلي أو عصبي",confidence:65,specialty:"طب الأسرة / علاج طبيعي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب لاستبعاد الأسباب الخطيرة أولاً. الألم الحاد المحدد الذي يزداد بالضغط قد يكون عضلياً هيكلياً. الراحة والمسكنات الخفيفة قد تساعد."},
+6:{diagnosis:"ألم صدري يحتاج تقييماً",confidence:60,specialty:"طب القلب / طب الأسرة",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب قلب أو الطوارئ لتقييم الحالة. أي ألم صدري غير مبرر يستدعي استبعاد الأسباب القلبية أولاً."},
+10:{diagnosis:"ألم صدري مرتبط بعوامل الخطر القلبية",confidence:72,specialty:"طب القلب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب قلب بشكل عاجل. وجود عوامل خطر قلبية مع ألم صدري يستدعي تقييماً شاملاً يشمل رسم قلب وفحوصات دم."},
+12:{diagnosis:"ذبحة صدرية محتملة",confidence:78,specialty:"طب القلب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب قلب بشكل عاجل. الألم الذي يأتي مع المجهود ويخف بالراحة قد يكون ذبحة صدرية. يحتاج تقييماً فورياً وربما قسطرة قلبية."},
+13:{diagnosis:"قصور قلبي محتمل",confidence:72,specialty:"طب القلب",urgency:"عاجل",advice:"يُنصح بمراجعة طبيب قلب بشكل عاجل. تورم الساقين مع ألم الصدر أو ضيق التنفس قد يشير لقصور قلبي."},
+14:{diagnosis:"خفقان قلب (يحتاج تقييم)",confidence:65,specialty:"طب القلب",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب قلب. الخفقان المرتبط بالتوتر أو الكافيين عادة حميد لكن يحتاج تقييماً لاستبعاد اضطرابات النظم."},
+8:{diagnosis:"ارتجاع مريئي ليلي",confidence:70,specialty:"جهاز هضمي",urgency:"غير عاجل",advice:"يُنصح بمراجعة طبيب جهاز هضمي. ارفع رأس السرير وتجنب الأكل قبل النوم بـ3 ساعات. قد يحتاج الأمر أدوية مثبطة للحموضة."},
+11:{diagnosis:"مشكلة رئوية مع ألم صدري",confidence:68,specialty:"طب الرئة / طوارئ",urgency:"عاجل",advice:"يُنصح بالتوجه للطوارئ أو مراجعة طبيب رئة. ضيق التنفس مع ألم صدري يحتاج تقييماً فورياً لاستبعاد جلطة رئوية أو التهاب رئوي."}
+}
+}
+};
+
+const DISALIMER="هذا النظام مخصص لأغراض التثقيف الصحي فقط ولا يُعد تشخيصاً طبياً رسمياً. لا يعتمد عليه في اتخاذ قرارات علاجية. راجع طبيباً مختصاً دائماً للحصول على تشخيص وعلاج دقيقين. في حالات الطوارئ اتصل بخدمات الإسعاف فوراً.";
+
+let state={screen:'welcome',pathway:null,stepIndex:0,answers:[],questionCount:0};
+
+const $=id=>document.getElementById(id);
+const main=$('mainContent');
+const progressFill=$('progressFill');
+const stepInfo=$('stepInfo');
+
+function render(){
+  main.classList.add('fade-out');
+  setTimeout(()=>{doRender();main.classList.remove('fade-out');},250);
+}
+
+function doRender(){
+  switch(state.screen){
+    case'welcome':renderWelcome();break;
+    case'pathways':renderPathways();break;
+    case'question':renderQuestion();break;
+    case'diagnosis':renderDiagnosis();break;
+  }
+}
+
+function renderWelcome(){
+  progressFill.style.width='0%';
+  stepInfo.textContent='';
+  main.innerHTML=`
+  <div class="card welcome-card">
+    <div class="welcome-icon">🩺</div>
+    <h2>مرحباً بك في MedPath AI</h2>
+    <p>نظام ذكي للتشخيص المبدئي يساعدك على فهم أعراضك وتوجيهك للتخصص الطبي المناسب عبر أسئلة تفاعلية دقيقة.</p>
+    <button class="start-btn" onclick="goToPathways()">ابدأ التشخيص</button>
+  </div>`;
+}
+
+function goToPathways(){
+  state={screen:'pathways',pathway:null,stepIndex:0,answers:[],questionCount:0};
+  progressFill.style.width='5%';
+  stepInfo.textContent='اختر العرض الرئيسي الذي تعاني منه';
+  render();
+}
+
+function renderPathways(){
+  const pathways=Object.values(TREE);
+  main.innerHTML=`
+  <div class="card">
+    <div class="question">ما العرض الرئيسي الذي تعاني منه؟</div>
+    <div class="pathway-grid">
+      ${pathways.map(p=>`
+        <button class="pathway-btn" onclick="selectPathway('${p.id}')">
+          <div class="p-icon">${p.icon}</div>
+          <div class="p-text">
+            <div class="p-title">${p.title}</div>
+            <div class="p-desc">${p.desc}</div>
+          </div>
+        </button>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+function selectPathway(id){
+  state.pathway=id;
+  state.stepIndex=0;
+  state.answers=[];
+  state.questionCount=0;
+  state.screen='question';
+  render();
+}
+
+function renderQuestion(){
+  const pw=TREE[state.pathway];
+  const step=pw.steps[state.stepIndex];
+  if(!step){finishDiagnosis();return;}
+  
+  state.questionCount++;
+  const totalQ=6;
+  const pct=Math.min(10+(state.questionCount/totalQ)*85,95);
+  progressFill.style.width=pct+'%';
+  stepInfo.textContent=`السؤال ${state.questionCount} من أصل ~${totalQ}`;
+
+  const letters=['أ','ب','ج','د','هـ','و'];
+  main.innerHTML=`
+  <div class="card">
+    <div class="question">${step.question}</div>
+    <div class="options">
+      ${step.options.map((opt,i)=>`
+        <button class="option-btn" onclick="answerQuestion(${i})">
+          <span class="opt-letter">${letters[i]}</span>
+          ${opt}
+        </button>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+function answerQuestion(idx){
+  const pw=TREE[state.pathway];
+  const step=pw.steps[state.stepIndex];
+  
+  state.answers.push({step:state.stepIndex,option:idx});
+
+  // Check emergency bypass
+  if(step.emergency&&step.emergency[idx]){
+    state.diagnosisId=99;
+    state.screen='diagnosis';
+    render();
+    return;
+  }
+
+  const nextStep=step.next[idx];
+  
+  // If nextStep points to a diagnosis (found in diagnoses but not in steps)
+  if(pw.diagnoses[nextStep]!==undefined&&!pw.steps[nextStep]){
+    state.diagnosisId=nextStep;
+    state.screen='diagnosis';
+    render();
+    return;
+  }
+
+  // If nextStep is 99 (emergency)
+  if(nextStep===99){
+    state.diagnosisId=99;
+    state.screen='diagnosis';
+    render();
+    return;
+  }
+
+  // Max questions check
+  if(state.questionCount>=8){
+    // Find best matching diagnosis from answers
+    state.diagnosisId=findBestDiagnosis();
+    state.screen='diagnosis';
+    render();
+    return;
+  }
+
+  // Check if next step exists
+  if(pw.steps[nextStep]){
+    state.stepIndex=nextStep;
+    render();
+  } else {
+    // No more steps, show diagnosis
+    state.diagnosisId=findBestDiagnosis();
+    state.screen='diagnosis';
+    render();
+  }
+}
+
+function findBestDiagnosis(){
+  const pw=TREE[state.pathway];
+  const lastAnswer=state.answers[state.answers.length-1];
+  const step=pw.steps[lastAnswer.step];
+  const nextStep=step.next[lastAnswer.option];
+  
+  if(pw.diagnoses[nextStep]){
+    return nextStep;
+  }
+  
+  // Default: find a reasonable diagnosis
+  const diagKeys=Object.keys(pw.diagnoses).map(Number);
+  // Prefer non-emergency diagnoses for default
+  const nonEmergency=diagKeys.filter(k=>k!==99);
+  if(nonEmergency.length>0){
+    // Return the one with highest confidence as fallback
+    let best=nonEmergency[0];
+    for(const k of nonEmergency){
+      if(pw.diagnoses[k].confidence>pw.diagnoses[best].confidence) best=k;
+    }
+    return best;
+  }
+  return diagKeys[0]||0;
+}
+
+function finishDiagnosis(){
+  state.diagnosisId=findBestDiagnosis();
+  state.screen='diagnosis';
+  render();
+}
+
+function renderDiagnosis(){
+  const pw=TREE[state.pathway];
+  const diag=pw.diagnoses[state.diagnosisId];
+  
+  if(!diag){
+    main.innerHTML=`<div class="card diagnosis-card"><h2>عذراً، لم نتمكن من تحديد تشخيص</h2><button class="restart-btn" onclick="goToPathways()">ابدأ من جديد</button></div>`;
+    return;
+  }
+
+  progressFill.style.width='100%';
+  stepInfo.textContent='نتيجة التشخيص المبدئي';
+
+  const urgencyClass=diag.urgency==='طارئ'?'emergency':diag.urgency==='عاجل'?'urgent':'normal';
+  const confClass=diag.confidence>=80?'high':diag.confidence>=65?'medium':'low';
+  const urgencyIcon=diag.urgency==='طارئ'?'🚨':diag.urgency==='عاجل'?'⚠️':'✅';
+
+  let emergencyBanner='';
+  if(diag.urgency==='طارئ'){
+    emergencyBanner=`
+    <div class="emergency-banner">
+      <h3>🚨 حالة طوارئ - تصرف فوراً</h3>
+      <p>يجب التوجه لأقرب قسم طوارئ أو الاتصال بالإسعاف فوراً</p>
+    </div>`;
+  }
+
+  main.innerHTML=`
+  <div class="card diagnosis-card">
+    ${emergencyBanner}
+    <h2>نتيجة التقييم المبدئي</h2>
+    <div class="diag-result ${urgencyClass}">
+      <div class="diag-label">${urgencyIcon} مستوى الاستعجال</div>
+      <div class="diag-value">${diag.urgency}</div>
+    </div>
+    <div class="diag-result ${urgencyClass}">
+      <div class="diag-label">التشخيص المبدئي</div>
+      <div class="diag-value">${diag.diagnosis}</div>
+    </div>
+    <div style="margin-top:8px">
+      <div style="display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:4px">
+        <span>درجة الثقة</span>
+        <span style="font-weight:700">${diag.confidence}%</span>
+      </div>
+      <div class="confidence-bar">
+        <div class="confidence-fill ${confClass}" style="width:0%" id="confBar"></div>
+      </div>
+    </div>
+    <div class="diag-details">
+      <div class="diag-row">
+        <span class="label">التخصص الموصى به</span>
+        <span class="value">${diag.specialty}</span>
+      </div>
+    </div>
+    <div class="advice-box">
+      <h3>💡 التوصيات</h3>
+      <p>${diag.advice}</p>
+    </div>
+    <div class="disclaimer-box">
+      <h3>⚠️ إخلاء مسؤولية</h3>
+      <p>${DISALIMER}</p>
+    </div>
+    <button class="restart-btn" onclick="goToPathways()">🔄 تقييم جديد</button>
+  </div>`;
+
+  setTimeout(()=>{
+    const bar=$('confBar');
+    if(bar)bar.style.width=diag.confidence+'%';
+  },300);
+}
+
+renderWelcome();
+</script>
+</body>
+</html>
